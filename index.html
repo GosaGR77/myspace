@@ -1,0 +1,1188 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="theme-color" content="#0a0a0a"/>
+<title>MySpace</title>
+<link rel="manifest" href="manifest.json"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+<style>
+:root {
+  --bg: #0f0f0f;
+  --bg2: #181818;
+  --bg3: #222222;
+  --border: rgba(255,255,255,0.08);
+  --border2: rgba(255,255,255,0.14);
+  --text: #f0f0f0;
+  --text2: #888;
+  --text3: #555;
+  --accent: #7fffd4;
+  --accent2: #00b894;
+  --red: #ff6b6b;
+  --green: #55efc4;
+  --amber: #fdcb6e;
+  --blue: #74b9ff;
+  --purple: #a29bfe;
+  --radius: 14px;
+  --radius-sm: 8px;
+}
+[data-light] {
+  --bg: #f8f7f4;
+  --bg2: #ffffff;
+  --bg3: #eeece8;
+  --border: rgba(0,0,0,0.08);
+  --border2: rgba(0,0,0,0.14);
+  --text: #1a1a1a;
+  --text2: #666;
+  --text3: #aaa;
+  --accent: #00897b;
+  --accent2: #00695c;
+  --red: #e53935;
+  --green: #2e7d32;
+  --amber: #f57f17;
+  --blue: #1565c0;
+  --purple: #4527a0;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; background: var(--bg); font-family: 'DM Sans', sans-serif; color: var(--text); overflow: hidden; }
+input, textarea, button, select { font-family: 'DM Sans', sans-serif; }
+
+/* LAYOUT */
+#app { display: flex; flex-direction: column; height: 100vh; max-width: 480px; margin: 0 auto; position: relative; }
+
+/* LOGIN */
+#login-screen {
+  position: fixed; inset: 0; background: var(--bg);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  z-index: 1000; padding: 40px 32px;
+}
+.login-logo { font-size: 48px; margin-bottom: 8px; }
+.login-title { font-size: 28px; font-weight: 600; color: var(--text); margin-bottom: 6px; }
+.login-sub { font-size: 14px; color: var(--text2); margin-bottom: 48px; }
+.login-form { width: 100%; max-width: 320px; display: flex; flex-direction: column; gap: 12px; }
+.field-label { font-size: 12px; color: var(--text2); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.08em; }
+.field-wrap { display: flex; flex-direction: column; }
+.inp {
+  background: var(--bg2); border: 1px solid var(--border2);
+  border-radius: var(--radius-sm); padding: 14px 16px;
+  font-size: 16px; color: var(--text); outline: none;
+  transition: border-color 0.2s;
+}
+.inp:focus { border-color: var(--accent); }
+.btn-primary {
+  background: var(--accent); color: #0a0a0a; border: none;
+  border-radius: var(--radius-sm); padding: 15px;
+  font-size: 15px; font-weight: 600; cursor: pointer;
+  margin-top: 8px; transition: opacity 0.2s;
+}
+.btn-primary:active { opacity: 0.8; }
+.login-toggle { margin-top: 20px; font-size: 14px; color: var(--text2); text-align: center; }
+.login-toggle span { color: var(--accent); cursor: pointer; }
+.login-err { color: var(--red); font-size: 13px; text-align: center; margin-top: 4px; min-height: 20px; }
+
+/* HEADER */
+header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16px 20px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+  flex-shrink: 0;
+}
+.h-left { display: flex; flex-direction: column; }
+.h-greeting { font-size: 12px; color: var(--text3); }
+.h-title { font-size: 20px; font-weight: 600; color: var(--text); }
+.h-right { display: flex; gap: 8px; align-items: center; }
+.h-btn {
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 50%; width: 36px; height: 36px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px; cursor: pointer; border: none;
+}
+.h-btn:active { opacity: 0.7; }
+
+/* NAV */
+nav {
+  display: flex; overflow-x: auto; gap: 4px;
+  padding: 0 16px; background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  scrollbar-width: none; flex-shrink: 0;
+}
+nav::-webkit-scrollbar { display: none; }
+.nav-item {
+  flex-shrink: 0; padding: 12px 14px;
+  font-size: 13px; font-weight: 500;
+  color: var(--text3); background: none; border: none;
+  cursor: pointer; border-bottom: 2px solid transparent;
+  transition: all 0.15s; white-space: nowrap;
+}
+.nav-item.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+/* CONTENT */
+.page { display: none; flex: 1; overflow-y: auto; padding: 16px; }
+.page.active { display: block; }
+
+/* CARDS */
+.card {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 16px; margin-bottom: 12px;
+}
+.card-title { font-size: 11px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 12px; }
+
+/* STATS */
+.stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.stat-card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; }
+.stat-label { font-size: 11px; color: var(--text3); margin-bottom: 4px; }
+.stat-val { font-size: 22px; font-weight: 600; }
+.c-green { color: var(--green); }
+.c-red { color: var(--red); }
+.c-amber { color: var(--amber); }
+.c-blue { color: var(--blue); }
+.c-purple { color: var(--purple); }
+.c-accent { color: var(--accent); }
+
+/* ROWS */
+.row { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--border); }
+.row:last-child { border-bottom: none; }
+.row-left { flex: 1; min-width: 0; }
+.row-title { font-size: 14px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row-sub { font-size: 12px; color: var(--text2); margin-top: 2px; }
+.row-right { flex-shrink: 0; margin-left: 12px; text-align: right; }
+
+/* BADGE */
+.badge {
+  display: inline-block; padding: 3px 9px;
+  border-radius: 99px; font-size: 11px; font-weight: 500;
+}
+.badge-green { background: rgba(85,239,196,0.15); color: var(--green); }
+.badge-red { background: rgba(255,107,107,0.15); color: var(--red); }
+.badge-amber { background: rgba(253,203,110,0.15); color: var(--amber); }
+.badge-blue { background: rgba(116,185,255,0.15); color: var(--blue); }
+.badge-purple { background: rgba(162,155,254,0.15); color: var(--purple); }
+.badge-accent { background: rgba(127,255,212,0.15); color: var(--accent); }
+.badge-gray { background: var(--bg3); color: var(--text2); }
+
+/* BUTTONS */
+.btn {
+  background: var(--bg3); border: 1px solid var(--border2);
+  border-radius: var(--radius-sm); padding: 8px 14px;
+  font-size: 13px; color: var(--text); cursor: pointer;
+  transition: all 0.15s;
+}
+.btn:active { opacity: 0.7; }
+.btn-accent { background: var(--accent); color: #0a0a0a; border-color: var(--accent); font-weight: 600; }
+.btn-danger { background: rgba(255,107,107,0.15); color: var(--red); border-color: rgba(255,107,107,0.3); }
+
+/* FAB */
+.fab {
+  position: fixed; bottom: 24px; right: 24px;
+  width: 52px; height: 52px; border-radius: 50%;
+  background: var(--accent); color: #0a0a0a;
+  font-size: 24px; display: flex; align-items: center; justify-content: center;
+  cursor: pointer; border: none; font-weight: 300;
+  box-shadow: 0 4px 20px rgba(127,255,212,0.3);
+  z-index: 100; transition: transform 0.15s;
+}
+.fab:active { transform: scale(0.93); }
+
+/* MODAL */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+  display: flex; align-items: flex-end; justify-content: center;
+  z-index: 500; opacity: 0; pointer-events: none;
+  transition: opacity 0.2s;
+}
+.modal-overlay.open { opacity: 1; pointer-events: all; }
+.modal {
+  background: var(--bg2); border-radius: var(--radius) var(--radius) 0 0;
+  width: 100%; max-width: 480px; padding: 24px 20px 40px;
+  transform: translateY(100%); transition: transform 0.25s ease;
+  max-height: 80vh; overflow-y: auto;
+}
+.modal-overlay.open .modal { transform: translateY(0); }
+.modal-title { font-size: 17px; font-weight: 600; margin-bottom: 20px; }
+.form-group { margin-bottom: 14px; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+textarea.inp { resize: none; height: 90px; }
+select.inp { appearance: none; }
+.modal-actions { display: flex; gap: 10px; margin-top: 20px; }
+.modal-actions .btn { flex: 1; padding: 13px; text-align: center; }
+
+/* PROGRESS BAR */
+.progress-wrap { height: 5px; background: var(--bg3); border-radius: 99px; overflow: hidden; margin-top: 6px; }
+.progress-fill { height: 100%; border-radius: 99px; background: var(--accent); transition: width 0.3s; }
+
+/* CHECKBOX */
+.chk-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+.chk-row:last-child { border-bottom: none; }
+.chk {
+  width: 22px; height: 22px; border-radius: 7px;
+  border: 1.5px solid var(--border2); background: none;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; flex-shrink: 0; font-size: 12px;
+  color: transparent; transition: all 0.15s;
+}
+.chk.done { background: var(--accent); border-color: var(--accent); color: #0a0a0a; }
+
+/* CHART */
+.bar-chart { display: flex; align-items: flex-end; gap: 8px; height: 90px; padding: 0 4px; }
+.bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 5px; height: 100%; justify-content: flex-end; }
+.bar-el { width: 100%; border-radius: 4px 4px 0 0; }
+.bar-lbl { font-size: 10px; color: var(--text3); text-align: center; }
+
+/* PRIORITY DOT */
+.pdot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+.p-h { background: var(--red); }
+.p-m { background: var(--amber); }
+.p-l { background: var(--green); }
+
+/* PASSWORD DOTS */
+.pw-mask { font-family: 'DM Mono', monospace; letter-spacing: 2px; color: var(--text3); font-size: 14px; }
+
+/* PIN MODAL */
+.pin-display { font-family: 'DM Mono', monospace; font-size: 32px; letter-spacing: 12px; text-align: center; color: var(--text); height: 48px; margin: 20px 0; }
+.pin-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.pin-btn {
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 18px; font-size: 20px;
+  font-weight: 500; cursor: pointer; text-align: center; color: var(--text);
+  transition: background 0.1s;
+}
+.pin-btn:active { background: var(--bg2); }
+
+/* SEARCH */
+.search-wrap { position: relative; margin-bottom: 12px; }
+.search-inp { width: 100%; background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 14px 10px 38px; font-size: 14px; color: var(--text); outline: none; }
+.search-inp:focus { border-color: var(--accent); }
+.search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text3); font-size: 16px; pointer-events: none; }
+
+/* NOTES */
+.note-card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; margin-bottom: 10px; cursor: pointer; transition: border-color 0.15s; }
+.note-card:active { border-color: var(--accent); }
+.note-title { font-size: 15px; font-weight: 500; color: var(--text); margin-bottom: 4px; }
+.note-body { font-size: 13px; color: var(--text2); line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.note-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; }
+
+/* EMPTY STATE */
+.empty { text-align: center; padding: 48px 20px; color: var(--text3); }
+.empty-icon { font-size: 36px; margin-bottom: 12px; }
+.empty-text { font-size: 14px; }
+
+/* TAGS */
+.tags-wrap { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
+
+/* SUB ICON */
+.sub-icon { width: 36px; height: 36px; border-radius: 10px; background: var(--bg3); display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+
+/* TOGGLE */
+.toggle-wrap { display: flex; align-items: center; justify-content: space-between; }
+.toggle { width: 44px; height: 24px; background: var(--bg3); border-radius: 99px; cursor: pointer; position: relative; transition: background 0.2s; border: 1px solid var(--border2); }
+.toggle.on { background: var(--accent); }
+.toggle::after { content: ''; position: absolute; width: 18px; height: 18px; background: #fff; border-radius: 50%; top: 2px; left: 2px; transition: transform 0.2s; }
+.toggle.on::after { transform: translateX(20px); }
+
+/* SCROLLBAR */
+::-webkit-scrollbar { width: 3px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 99px; }
+
+/* ANIMATIONS */
+@keyframes fadeUp { from { opacity:0; transform: translateY(10px); } to { opacity:1; transform: none; } }
+.page.active .card, .page.active .stat-card, .page.active .note-card { animation: fadeUp 0.2s ease both; }
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="login-logo">🔐</div>
+  <div class="login-title">MySpace</div>
+  <div class="login-sub">Το προσωπικό σου dashboard</div>
+  <div class="login-form">
+    <div id="login-fields">
+      <div class="field-wrap" style="margin-bottom:12px">
+        <div class="field-label">Email</div>
+        <input class="inp" id="li-email" type="email" placeholder="email@example.com" autocomplete="email"/>
+      </div>
+      <div class="field-wrap" style="margin-bottom:12px">
+        <div class="field-label">Κωδικός</div>
+        <input class="inp" id="li-pass" type="password" placeholder="••••••••" autocomplete="current-password"/>
+      </div>
+      <div class="login-err" id="login-err"></div>
+      <button class="btn-primary" onclick="doLogin()">Είσοδος</button>
+      <div class="login-toggle">Νέος χρήστης; <span onclick="showRegister()">Εγγραφή</span></div>
+    </div>
+    <div id="register-fields" style="display:none">
+      <div class="field-wrap" style="margin-bottom:12px">
+        <div class="field-label">Όνομα</div>
+        <input class="inp" id="reg-name" type="text" placeholder="Κώστας"/>
+      </div>
+      <div class="field-wrap" style="margin-bottom:12px">
+        <div class="field-label">Email</div>
+        <input class="inp" id="reg-email" type="email" placeholder="email@example.com"/>
+      </div>
+      <div class="field-wrap" style="margin-bottom:12px">
+        <div class="field-label">Κωδικός</div>
+        <input class="inp" id="reg-pass" type="password" placeholder="Τουλάχιστον 6 χαρακτήρες"/>
+      </div>
+      <div class="login-err" id="reg-err"></div>
+      <button class="btn-primary" onclick="doRegister()">Δημιουργία Λογαριασμού</button>
+      <div class="login-toggle">Έχεις λογαριασμό; <span onclick="showLogin()">Σύνδεση</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app" style="display:none">
+  <header>
+    <div class="h-left">
+      <div class="h-greeting" id="greeting">Καλημέρα</div>
+      <div class="h-title" id="username-display">MySpace</div>
+    </div>
+    <div class="h-right">
+      <button class="h-btn" onclick="toggleDark()" title="Dark/Light">🌙</button>
+      <button class="h-btn" onclick="doLogout()" title="Έξοδος">👤</button>
+    </div>
+  </header>
+  <nav>
+    <button class="nav-item active" onclick="switchPage('notes',this)">📝 Σημειώσεις</button>
+    <button class="nav-item" onclick="switchPage('money',this)">💰 Χρήματα</button>
+    <button class="nav-item" onclick="switchPage('habits',this)">🎯 Στόχοι</button>
+    <button class="nav-item" onclick="switchPage('todo',this)">✅ To-Do</button>
+    <button class="nav-item" onclick="switchPage('passwords',this)">🔑 Κωδικοί</button>
+    <button class="nav-item" onclick="switchPage('subscriptions',this)">📡 Συνδρομές</button>
+  </nav>
+
+  <!-- NOTES PAGE -->
+  <div class="page active" id="page-notes">
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input class="search-inp" id="notes-search" placeholder="Αναζήτηση σημειώσεων..." oninput="renderNotes()"/>
+    </div>
+    <div id="notes-list"></div>
+  </div>
+
+  <!-- MONEY PAGE -->
+  <div class="page" id="page-money">
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-label">Υπόλοιπο</div><div class="stat-val c-green" id="m-balance">€0</div></div>
+      <div class="stat-card"><div class="stat-label">Έξοδα μήνα</div><div class="stat-val c-red" id="m-expenses">€0</div></div>
+      <div class="stat-card"><div class="stat-label">Έσοδα μήνα</div><div class="stat-val c-accent" id="m-income">€0</div></div>
+      <div class="stat-card"><div class="stat-label">Αποταμίευση</div><div class="stat-val" id="m-savings">€0</div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Γράφημα Εξόδων</div>
+      <div class="bar-chart" id="money-chart"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Πρόσφατες Κινήσεις</div>
+      <div id="transactions-list"></div>
+    </div>
+  </div>
+
+  <!-- HABITS PAGE -->
+  <div class="page" id="page-habits">
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-label">Σήμερα</div><div class="stat-val c-accent" id="h-today">0/0</div></div>
+      <div class="stat-card"><div class="stat-label">Ρεκόρ σερί</div><div class="stat-val c-amber" id="h-streak">0 μέρες</div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Σημερινές Συνήθειες</div>
+      <div id="habits-list"></div>
+    </div>
+  </div>
+
+  <!-- TODO PAGE -->
+  <div class="page" id="page-todo">
+    <div class="card">
+      <div class="card-title">Σήμερα</div>
+      <div id="todo-today"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Ολοκληρωμένα</div>
+      <div id="todo-done"></div>
+    </div>
+  </div>
+
+  <!-- PASSWORDS PAGE -->
+  <div class="page" id="page-passwords">
+    <div id="pw-locked" class="card" style="text-align:center;padding:24px">
+      <div style="font-size:40px;margin-bottom:12px">🔒</div>
+      <div style="font-size:15px;font-weight:500;margin-bottom:6px">Κλειδωμένο</div>
+      <div style="font-size:13px;color:var(--text2);margin-bottom:20px">Εισάγετε Master Password για πρόσβαση</div>
+      <input class="inp" id="master-input" type="password" placeholder="Master password..." style="margin-bottom:12px"/>
+      <button class="btn btn-accent" style="width:100%;padding:12px" onclick="unlockPasswords()">Ξεκλείδωμα</button>
+      <div class="login-err" id="pw-err"></div>
+    </div>
+    <div id="pw-unlocked" style="display:none">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <div class="search-wrap" style="flex:1;margin-right:8px;margin-bottom:0">
+          <span class="search-icon">🔍</span>
+          <input class="search-inp" id="pw-search" placeholder="Αναζήτηση..." oninput="renderPasswords()"/>
+        </div>
+        <button class="btn btn-danger" onclick="lockPasswords()" style="flex-shrink:0;padding:10px 14px">🔒</button>
+      </div>
+      <div id="passwords-list"></div>
+    </div>
+  </div>
+
+  <!-- SUBSCRIPTIONS PAGE -->
+  <div class="page" id="page-subscriptions">
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-label">Μηνιαίο κόστος</div><div class="stat-val c-red" id="sub-monthly">€0</div></div>
+      <div class="stat-card"><div class="stat-label">Ετήσιο κόστος</div><div class="stat-val c-amber" id="sub-yearly">€0</div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Ενεργές Συνδρομές</div>
+      <div id="subs-list"></div>
+    </div>
+    <div class="card" id="sub-archived-card" style="display:none">
+      <div class="card-title">Αρχειοθετημένες</div>
+      <div id="subs-archived-list"></div>
+    </div>
+  </div>
+
+  <!-- FAB -->
+  <button class="fab" id="fab-btn" onclick="openAddModal()">+</button>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal-overlay" onclick="closeModal(event)">
+  <div class="modal" id="modal">
+    <div class="modal-title" id="modal-title">Νέα Σημείωση</div>
+    <div id="modal-body"></div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal()">Ακύρωση</button>
+      <button class="btn btn-accent" id="modal-save" onclick="saveModal()">Αποθήκευση</button>
+    </div>
+  </div>
+</div>
+
+<!-- PIN MODAL -->
+<div class="modal-overlay" id="pin-overlay">
+  <div class="modal" style="padding:24px 20px 40px">
+    <div class="modal-title" id="pin-title">Master Password</div>
+    <div class="pin-display" id="pin-display">—</div>
+    <input class="inp" id="pin-inp" type="password" placeholder="Εισάγετε master password..." style="margin-bottom:16px;text-align:center"/>
+    <div class="modal-actions">
+      <button class="btn" onclick="closePinModal()">Ακύρωση</button>
+      <button class="btn btn-accent" onclick="confirmPin()">Επιβεβαίωση</button>
+    </div>
+    <div class="login-err" id="pin-err"></div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// STORAGE & AUTH
+// ============================================================
+const DB_KEY = 'myspace_db';
+let db = {};
+let currentUser = null;
+let masterPassword = null;
+let pinCallback = null;
+let editingId = null;
+let currentPage = 'notes';
+
+function loadDB() {
+  try { db = JSON.parse(localStorage.getItem(DB_KEY)) || {}; } catch { db = {}; }
+}
+function saveDB() {
+  localStorage.setItem(DB_KEY, JSON.stringify(db));
+}
+function getUser(email) {
+  return (db.users || {})[email];
+}
+function getUserData(key) {
+  if (!currentUser) return [];
+  return ((db.data || {})[currentUser.email] || {})[key] || [];
+}
+function setUserData(key, val) {
+  if (!currentUser) return;
+  db.data = db.data || {};
+  db.data[currentUser.email] = db.data[currentUser.email] || {};
+  db.data[currentUser.email][key] = val;
+  saveDB();
+}
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
+
+// AES Encryption
+function enc(text, key) { return CryptoJS.AES.encrypt(text, key).toString(); }
+function dec(cipher, key) {
+  try {
+    const b = CryptoJS.AES.decrypt(cipher, key);
+    return b.toString(CryptoJS.enc.Utf8) || null;
+  } catch { return null; }
+}
+
+// ============================================================
+// AUTH
+// ============================================================
+function doLogin() {
+  const email = document.getElementById('li-email').value.trim().toLowerCase();
+  const pass = document.getElementById('li-pass').value;
+  const err = document.getElementById('login-err');
+  if (!email || !pass) { err.textContent = 'Συμπλήρωσε email και κωδικό.'; return; }
+  const user = getUser(email);
+  if (!user) { err.textContent = 'Ο λογαριασμός δεν βρέθηκε.'; return; }
+  if (user.passHash !== hashStr(pass)) { err.textContent = 'Λάθος κωδικός.'; return; }
+  currentUser = user;
+  err.textContent = '';
+  initApp();
+}
+function doRegister() {
+  const name = document.getElementById('reg-name').value.trim();
+  const email = document.getElementById('reg-email').value.trim().toLowerCase();
+  const pass = document.getElementById('reg-pass').value;
+  const err = document.getElementById('reg-err');
+  if (!name || !email || !pass) { err.textContent = 'Συμπλήρωσε όλα τα πεδία.'; return; }
+  if (pass.length < 6) { err.textContent = 'Ο κωδικός πρέπει να έχει τουλάχιστον 6 χαρακτήρες.'; return; }
+  if (getUser(email)) { err.textContent = 'Το email χρησιμοποιείται ήδη.'; return; }
+  db.users = db.users || {};
+  db.users[email] = { email, name, passHash: hashStr(pass) };
+  saveDB();
+  err.textContent = '';
+  document.getElementById('reg-email').value = '';
+  document.getElementById('reg-pass').value = '';
+  showLogin();
+  document.getElementById('li-email').value = email;
+  document.getElementById('login-err').textContent = 'Ο λογαριασμός δημιουργήθηκε! Συνδέσου τώρα.';
+  document.getElementById('login-err').style.color = 'var(--green)';
+}
+function hashStr(s) {
+  return CryptoJS.SHA256(s).toString();
+}
+function doLogout() {
+  currentUser = null; masterPassword = null;
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('login-screen').style.display = 'flex';
+  document.getElementById('li-pass').value = '';
+  document.getElementById('login-err').textContent = '';
+  document.getElementById('login-err').style.color = 'var(--red)';
+}
+function showRegister() {
+  document.getElementById('login-fields').style.display = 'none';
+  document.getElementById('register-fields').style.display = 'block';
+}
+function showLogin() {
+  document.getElementById('register-fields').style.display = 'none';
+  document.getElementById('login-fields').style.display = 'block';
+}
+
+// ============================================================
+// APP INIT
+// ============================================================
+function initApp() {
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'flex';
+  const h = new Date().getHours();
+  const greet = h < 12 ? 'Καλημέρα' : h < 18 ? 'Καλησπέρα' : 'Καληνύχτα';
+  document.getElementById('greeting').textContent = greet;
+  document.getElementById('username-display').textContent = currentUser.name + ' 👋';
+  // init dark from storage
+  const dk = localStorage.getItem('myspace_dark');
+  if (dk === 'light') document.documentElement.setAttribute('data-light','');
+  switchPage('notes', document.querySelector('.nav-item'));
+}
+
+function switchPage(page, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  btn.classList.add('active');
+  currentPage = page;
+  lockPasswords();
+  renderPage(page);
+}
+
+function renderPage(page) {
+  if (page === 'notes') renderNotes();
+  else if (page === 'money') renderMoney();
+  else if (page === 'habits') renderHabits();
+  else if (page === 'todo') renderTodo();
+  else if (page === 'subscriptions') renderSubscriptions();
+}
+
+function toggleDark() {
+  if (document.documentElement.hasAttribute('data-light')) {
+    document.documentElement.removeAttribute('data-light');
+    localStorage.setItem('myspace_dark', 'dark');
+    document.querySelector('.h-btn').textContent = '🌙';
+  } else {
+    document.documentElement.setAttribute('data-light', '');
+    localStorage.setItem('myspace_dark', 'light');
+    document.querySelector('.h-btn').textContent = '☀️';
+  }
+}
+
+// ============================================================
+// MODAL SYSTEM
+// ============================================================
+let modalSaveFn = null;
+function openModal(title, bodyHTML, saveFn) {
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-body').innerHTML = bodyHTML;
+  modalSaveFn = saveFn;
+  document.getElementById('modal-overlay').classList.add('open');
+}
+function closeModal(e) {
+  if (e && e.target !== document.getElementById('modal-overlay')) return;
+  document.getElementById('modal-overlay').classList.remove('open');
+  editingId = null;
+}
+function saveModal() {
+  if (modalSaveFn) modalSaveFn();
+}
+
+function openAddModal() {
+  editingId = null;
+  if (currentPage === 'notes') openNoteModal();
+  else if (currentPage === 'money') openTransactionModal();
+  else if (currentPage === 'habits') openHabitModal();
+  else if (currentPage === 'todo') openTodoModal();
+  else if (currentPage === 'passwords') openPasswordModal();
+  else if (currentPage === 'subscriptions') openSubModal();
+}
+
+// ============================================================
+// NOTES
+// ============================================================
+const NOTE_TAGS = ['Εργασία','Προσωπικό','Ιδέες','Σημαντικό','Οικογένεια','Υγεία','Ταξίδια','Άλλο'];
+function renderNotes() {
+  const q = (document.getElementById('notes-search')?.value || '').toLowerCase();
+  const notes = getUserData('notes').filter(n =>
+    !q || n.title.toLowerCase().includes(q) || (n.content||'').toLowerCase().includes(q)
+  ).sort((a,b) => b.updatedAt - a.updatedAt);
+  const el = document.getElementById('notes-list');
+  if (!notes.length) { el.innerHTML = '<div class="empty"><div class="empty-icon">📝</div><div class="empty-text">Δεν υπάρχουν σημειώσεις</div></div>'; return; }
+  el.innerHTML = notes.map(n => `
+    <div class="note-card" onclick="editNote('${n.id}')">
+      <div class="note-title">${esc(n.title)}</div>
+      <div class="note-body">${esc(n.content||'')}</div>
+      <div class="note-footer">
+        <div class="tags-wrap">${(n.tags||[]).map(t=>`<span class="badge badge-gray">${esc(t)}</span>`).join('')}</div>
+        <span style="font-size:11px;color:var(--text3)">${fmtDate(n.updatedAt)}</span>
+      </div>
+    </div>`).join('');
+}
+function openNoteModal(id) {
+  const note = id ? getUserData('notes').find(n=>n.id===id) : null;
+  editingId = id || null;
+  openModal(id ? 'Επεξεργασία Σημείωσης' : 'Νέα Σημείωση', `
+    <div class="form-group"><div class="field-label">Τίτλος</div>
+      <input class="inp" id="f-title" value="${esc(note?.title||'')}"/></div>
+    <div class="form-group"><div class="field-label">Περιεχόμενο</div>
+      <textarea class="inp" id="f-content">${esc(note?.content||'')}</textarea></div>
+    <div class="form-group"><div class="field-label">Tags</div>
+      <div class="tags-wrap" id="f-tags">${NOTE_TAGS.map(t=>`
+        <span class="badge ${(note?.tags||[]).includes(t)?'badge-accent':'badge-gray'}" style="cursor:pointer" onclick="toggleTag('${t}',this)">${esc(t)}</span>`).join('')}
+      </div>
+    </div>
+    ${id ? `<button class="btn btn-danger" style="width:100%;margin-top:8px" onclick="deleteItem('notes','${id}')">Διαγραφή</button>` : ''}
+  `, saveNote);
+}
+function toggleTag(t, el) {
+  el.className = el.className.includes('badge-accent') ? 'badge badge-gray' : 'badge badge-accent';
+  el.style.cursor = 'pointer';
+}
+function saveNote() {
+  const title = document.getElementById('f-title').value.trim();
+  if (!title) { alert('Εισάγετε τίτλο'); return; }
+  const tags = [...document.querySelectorAll('#f-tags .badge-accent')].map(el=>el.textContent);
+  const notes = getUserData('notes');
+  if (editingId) {
+    const i = notes.findIndex(n=>n.id===editingId);
+    if (i>=0) { notes[i].title=title; notes[i].content=document.getElementById('f-content').value; notes[i].tags=tags; notes[i].updatedAt=Date.now(); }
+  } else {
+    notes.push({id:uid(),title,content:document.getElementById('f-content').value,tags,createdAt:Date.now(),updatedAt:Date.now()});
+  }
+  setUserData('notes',notes);
+  document.getElementById('modal-overlay').classList.remove('open');
+  renderNotes();
+}
+function editNote(id) { openNoteModal(id); }
+
+// ============================================================
+// MONEY
+// ============================================================
+const MONEY_CATS = ['Αγορές','Φαγητό','Μεταφορά','Λογαριασμοί','Ψυχαγωγία','Υγεία','Ένδυση','Άλλα'];
+const CAT_COLORS = ['#55efc4','#74b9ff','#fdcb6e','#a29bfe','#fd79a8','#00cec9','#e17055','#636e72'];
+function renderMoney() {
+  const txns = getUserData('transactions');
+  const now = new Date();
+  const thisMonth = txns.filter(t => {
+    const d = new Date(t.date);
+    return d.getMonth()===now.getMonth() && d.getFullYear()===now.getFullYear();
+  });
+  const income = thisMonth.filter(t=>t.type==='income').reduce((s,t)=>s+t.amount,0);
+  const expenses = thisMonth.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0);
+  const balance = income - expenses;
+  document.getElementById('m-balance').textContent = fmtMoney(balance);
+  document.getElementById('m-balance').className = 'stat-val ' + (balance>=0?'c-green':'c-red');
+  document.getElementById('m-expenses').textContent = fmtMoney(expenses);
+  document.getElementById('m-income').textContent = fmtMoney(income);
+  document.getElementById('m-savings').textContent = fmtMoney(balance);
+  // Chart
+  const catTotals = {};
+  thisMonth.filter(t=>t.type==='expense').forEach(t=>{
+    catTotals[t.category]=(catTotals[t.category]||0)+t.amount;
+  });
+  const maxV = Math.max(...Object.values(catTotals),1);
+  const chart = document.getElementById('money-chart');
+  if (!Object.keys(catTotals).length) { chart.innerHTML = '<div style="color:var(--text3);font-size:13px;padding:8px">Δεν υπάρχουν δεδομένα</div>'; }
+  else {
+    chart.innerHTML = Object.entries(catTotals).slice(0,6).map(([c,v],i)=>`
+      <div class="bar-col">
+        <div class="bar-el" style="height:${Math.round((v/maxV)*75)}px;background:${CAT_COLORS[i%CAT_COLORS.length]}"></div>
+        <div class="bar-lbl">${c.slice(0,6)}</div>
+      </div>`).join('');
+  }
+  // List
+  const list = document.getElementById('transactions-list');
+  const sorted = [...txns].sort((a,b)=>new Date(b.date)-new Date(a.date)).slice(0,15);
+  if (!sorted.length) { list.innerHTML = '<div class="empty"><div class="empty-icon">💰</div><div class="empty-text">Δεν υπάρχουν κινήσεις</div></div>'; return; }
+  list.innerHTML = sorted.map(t=>`
+    <div class="row">
+      <div class="row-left">
+        <div class="row-title">${esc(t.description||t.category)}</div>
+        <div class="row-sub">${esc(t.category)} · ${t.date}</div>
+      </div>
+      <div class="row-right" style="display:flex;align-items:center;gap:8px">
+        <span style="font-size:15px;font-weight:600;color:${t.type==='income'?'var(--green)':'var(--red)'}">${t.type==='income'?'+':'-'}${fmtMoney(t.amount)}</span>
+        <button class="btn" style="padding:4px 8px;font-size:11px" onclick="deleteItem('transactions','${t.id}')">✕</button>
+      </div>
+    </div>`).join('');
+}
+function openTransactionModal() {
+  openModal('Νέα Κίνηση', `
+    <div class="form-group"><div class="field-label">Τύπος</div>
+      <select class="inp" id="f-type">
+        <option value="expense">Έξοδο</option>
+        <option value="income">Έσοδο</option>
+      </select>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><div class="field-label">Ποσό (€)</div>
+        <input class="inp" id="f-amount" type="number" min="0" step="0.01" placeholder="0.00"/></div>
+      <div class="form-group"><div class="field-label">Ημερομηνία</div>
+        <input class="inp" id="f-date" type="date" value="${new Date().toISOString().slice(0,10)}"/></div>
+    </div>
+    <div class="form-group"><div class="field-label">Κατηγορία</div>
+      <select class="inp" id="f-cat">${MONEY_CATS.map(c=>`<option>${c}</option>`).join('')}</select></div>
+    <div class="form-group"><div class="field-label">Περιγραφή</div>
+      <input class="inp" id="f-desc" placeholder="Προαιρετικά..."/></div>
+  `, saveTransaction);
+}
+function saveTransaction() {
+  const amount = parseFloat(document.getElementById('f-amount').value);
+  if (!amount || amount <= 0) { alert('Εισάγετε έγκυρο ποσό'); return; }
+  const txns = getUserData('transactions');
+  txns.push({
+    id:uid(), type:document.getElementById('f-type').value,
+    amount, date:document.getElementById('f-date').value,
+    category:document.getElementById('f-cat').value,
+    description:document.getElementById('f-desc').value
+  });
+  setUserData('transactions',txns);
+  document.getElementById('modal-overlay').classList.remove('open');
+  renderMoney();
+}
+
+// ============================================================
+// HABITS
+// ============================================================
+function renderHabits() {
+  const habits = getUserData('habits');
+  const logs = getUserData('habit_logs');
+  const today = todayStr();
+  const todayLogs = logs.filter(l=>l.date===today);
+  document.getElementById('h-today').textContent = `${todayLogs.length}/${habits.length}`;
+  // Simple streak: count how many habits have consecutive daily logs
+  document.getElementById('h-streak').textContent = calcStreak(habits,logs) + ' μέρες';
+  const list = document.getElementById('habits-list');
+  if (!habits.length) { list.innerHTML = '<div class="empty"><div class="empty-icon">🎯</div><div class="empty-text">Δεν υπάρχουν συνήθειες</div></div>'; return; }
+  list.innerHTML = habits.map(h => {
+    const done = todayLogs.some(l=>l.habitId===h.id);
+    // calc completion rate last 7 days
+    const last7 = getLast7Days();
+    const completed7 = last7.filter(d=>logs.some(l=>l.habitId===h.id&&l.date===d)).length;
+    const pct = Math.round((completed7/7)*100);
+    return `<div class="chk-row">
+      <div class="chk ${done?'done':''}" onclick="toggleHabit('${h.id}')">${done?'✓':''}</div>
+      <div style="flex:1">
+        <div class="row-title">${esc(h.name)}</div>
+        <div class="progress-wrap"><div class="progress-fill" style="width:${pct}%"></div></div>
+        <div style="font-size:11px;color:var(--text3);margin-top:2px">${pct}% τελευταίες 7 μέρες</div>
+      </div>
+      <button class="btn btn-danger" style="padding:4px 8px;font-size:11px;margin-left:8px" onclick="deleteItem('habits','${h.id}')">✕</button>
+    </div>`;
+  }).join('');
+}
+function toggleHabit(id) {
+  const today = todayStr();
+  let logs = getUserData('habit_logs');
+  const i = logs.findIndex(l=>l.habitId===id&&l.date===today);
+  if (i>=0) logs.splice(i,1); else logs.push({id:uid(),habitId:id,date:today});
+  setUserData('habit_logs',logs);
+  renderHabits();
+}
+function openHabitModal() {
+  openModal('Νέα Συνήθεια', `
+    <div class="form-group"><div class="field-label">Όνομα συνήθειας</div>
+      <input class="inp" id="f-hname" placeholder="π.χ. Πρωινό τρέξιμο"/></div>
+  `, saveHabit);
+}
+function saveHabit() {
+  const name = document.getElementById('f-hname').value.trim();
+  if (!name) return;
+  const habits = getUserData('habits');
+  habits.push({id:uid(),name});
+  setUserData('habits',habits);
+  document.getElementById('modal-overlay').classList.remove('open');
+  renderHabits();
+}
+function calcStreak(habits, logs) {
+  if (!habits.length) return 0;
+  let streak = 0;
+  let d = new Date();
+  for (let i=0;i<30;i++) {
+    const s = d.toISOString().slice(0,10);
+    const dayLogs = logs.filter(l=>l.date===s);
+    if (dayLogs.length >= Math.max(1,Math.ceil(habits.length/2))) streak++;
+    else break;
+    d.setDate(d.getDate()-1);
+  }
+  return streak;
+}
+function getLast7Days() {
+  const days = [];
+  for (let i=0;i<7;i++) {
+    const d = new Date();
+    d.setDate(d.getDate()-i);
+    days.push(d.toISOString().slice(0,10));
+  }
+  return days;
+}
+
+// ============================================================
+// TODO
+// ============================================================
+const PRIORITIES = {high:'Υψηλή',medium:'Μέτρια',low:'Χαμηλή'};
+function renderTodo() {
+  const todos = getUserData('todos');
+  const pending = todos.filter(t=>!t.done).sort((a,b)=>{
+    const po={high:0,medium:1,low:2};
+    return (po[a.priority]||1)-(po[b.priority]||1);
+  });
+  const done = todos.filter(t=>t.done);
+  const renderList = (items, container) => {
+    const el = document.getElementById(container);
+    if (!items.length) { el.innerHTML = '<div style="color:var(--text3);font-size:13px;padding:8px 0">Κανένα αντικείμενο</div>'; return; }
+    el.innerHTML = items.map(t=>`
+      <div class="chk-row">
+        <div class="chk ${t.done?'done':''}" onclick="toggleTodo('${t.id}')">${t.done?'✓':''}</div>
+        <div style="flex:1">
+          <div class="row-title" style="${t.done?'text-decoration:line-through;color:var(--text3)':''}">${esc(t.title)}</div>
+          ${t.due?`<div class="row-sub">Προθεσμία: ${t.due}</div>`:''}
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;margin-left:8px">
+          <div class="pdot p-${t.priority&&t.priority[0]||'m'}"></div>
+          <button class="btn btn-danger" style="padding:4px 8px;font-size:11px" onclick="deleteItem('todos','${t.id}')">✕</button>
+        </div>
+      </div>`).join('');
+  };
+  renderList(pending, 'todo-today');
+  renderList(done, 'todo-done');
+}
+function toggleTodo(id) {
+  const todos = getUserData('todos');
+  const i = todos.findIndex(t=>t.id===id);
+  if (i>=0) todos[i].done = !todos[i].done;
+  setUserData('todos',todos);
+  renderTodo();
+}
+function openTodoModal() {
+  openModal('Νέα Εργασία', `
+    <div class="form-group"><div class="field-label">Τίτλος</div>
+      <input class="inp" id="f-ttitle" placeholder="π.χ. Παράδοση report"/></div>
+    <div class="form-row">
+      <div class="form-group"><div class="field-label">Προτεραιότητα</div>
+        <select class="inp" id="f-tpri">
+          <option value="high">Υψηλή</option>
+          <option value="medium" selected>Μέτρια</option>
+          <option value="low">Χαμηλή</option>
+        </select>
+      </div>
+      <div class="form-group"><div class="field-label">Προθεσμία</div>
+        <input class="inp" id="f-tdue" type="date"/></div>
+    </div>
+  `, saveTodo);
+}
+function saveTodo() {
+  const title = document.getElementById('f-ttitle').value.trim();
+  if (!title) return;
+  const todos = getUserData('todos');
+  todos.push({id:uid(),title,priority:document.getElementById('f-tpri').value,due:document.getElementById('f-tdue').value,done:false,createdAt:Date.now()});
+  setUserData('todos',todos);
+  document.getElementById('modal-overlay').classList.remove('open');
+  renderTodo();
+}
+
+// ============================================================
+// PASSWORDS
+// ============================================================
+function unlockPasswords() {
+  const mp = document.getElementById('master-input').value;
+  if (!mp) { document.getElementById('pw-err').textContent = 'Εισάγετε master password'; return; }
+  // Check if we have a stored verifier
+  const verifier = getUserData('pw_verifier');
+  if (verifier && verifier[0]) {
+    const test = dec(verifier[0].cipher, mp);
+    if (test !== 'MYSPACE_VALID') { document.getElementById('pw-err').textContent = 'Λάθος master password'; return; }
+  } else {
+    // First time: store verifier
+    const pws = getUserData('passwords');
+    if (!pws.length) {
+      setUserData('pw_verifier',[{cipher:enc('MYSPACE_VALID',mp)}]);
+    } else {
+      document.getElementById('pw-err').textContent = 'Λάθος master password'; return;
+    }
+  }
+  masterPassword = mp;
+  document.getElementById('pw-err').textContent = '';
+  document.getElementById('master-input').value = '';
+  document.getElementById('pw-locked').style.display = 'none';
+  document.getElementById('pw-unlocked').style.display = 'block';
+  renderPasswords();
+}
+function lockPasswords() {
+  masterPassword = null;
+  const locked = document.getElementById('pw-locked');
+  const unlocked = document.getElementById('pw-unlocked');
+  if (locked) { locked.style.display = 'block'; unlocked.style.display = 'none'; }
+}
+function renderPasswords() {
+  const q = (document.getElementById('pw-search')?.value||'').toLowerCase();
+  const pws = getUserData('passwords').filter(p=>!q||p.service.toLowerCase().includes(q)||(p.usernameEnc&&dec(p.usernameEnc,masterPassword)||'').toLowerCase().includes(q));
+  const el = document.getElementById('passwords-list');
+  if (!pws.length) { el.innerHTML = '<div class="empty"><div class="empty-icon">🔑</div><div class="empty-text">Δεν υπάρχουν κωδικοί</div></div>'; return; }
+  el.innerHTML = pws.map(p=>{
+    const username = p.usernameEnc ? (dec(p.usernameEnc,masterPassword)||'?') : '';
+    return `<div class="card" style="margin-bottom:10px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+        <div>
+          <div style="font-size:15px;font-weight:500">${esc(p.service)}</div>
+          <div style="font-size:13px;color:var(--text2)">${esc(username)}</div>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="btn" style="padding:6px 10px;font-size:12px" onclick="editPassword('${p.id}')">✏️</button>
+          <button class="btn btn-danger" style="padding:6px 10px;font-size:12px" onclick="deleteItem('passwords','${p.id}')">✕</button>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span class="pw-mask" id="pw-val-${p.id}">••••••••</span>
+        <button class="btn" style="padding:4px 10px;font-size:12px" onclick="togglePwShow('${p.id}','${p.passEnc}')">Εμφάνιση</button>
+        <button class="btn" style="padding:4px 10px;font-size:12px" onclick="copyPw('${p.passEnc}')">📋</button>
+      </div>
+      ${p.url?`<div style="font-size:12px;color:var(--blue);margin-top:8px">${esc(p.url)}</div>`:''}
+    </div>`;
+  }).join('');
+}
+function togglePwShow(id, cipher) {
+  const el = document.getElementById('pw-val-'+id);
+  if (el.textContent === '••••••••') {
+    el.textContent = dec(cipher, masterPassword) || '?';
+    el.style.color = 'var(--text)';
+  } else {
+    el.textContent = '••••••••';
+    el.style.color = '';
+  }
+}
+function copyPw(cipher) {
+  const pw = dec(cipher, masterPassword);
+  if (pw) { navigator.clipboard.writeText(pw).then(()=>alert('Αντιγράφηκε!')); }
+}
+function openPasswordModal(id) {
+  if (!masterPassword) return;
+  const pw = id ? getUserData('passwords').find(p=>p.id===id) : null;
+  editingId = id||null;
+  const username = pw?.usernameEnc ? (dec(pw.usernameEnc,masterPassword)||'') : '';
+  const password = pw?.passEnc ? (dec(pw.passEnc,masterPassword)||'') : '';
+  const notes = pw?.notesEnc ? (dec(pw.notesEnc,masterPassword)||'') : '';
+  openModal(id?'Επεξεργασία Κωδικού':'Νέος Κωδικός', `
+    <div class="form-group"><div class="field-label">Υπηρεσία</div>
+      <input class="inp" id="f-psvc" value="${esc(pw?.service||'')}"/></div>
+    <div class="form-group"><div class="field-label">Username / Email</div>
+      <input class="inp" id="f-pusr" value="${esc(username)}"/></div>
+    <div class="form-group"><div class="field-label">Κωδικός</div>
+      <input class="inp" id="f-ppas" type="password" value="${esc(password)}"/></div>
+    <div class="form-group"><div class="field-label">Website</div>
+      <input class="inp" id="f-purl" value="${esc(pw?.url||'')}" placeholder="https://..."/></div>
+    <div class="form-group"><div class="field-label">Σημειώσεις</div>
+      <textarea class="inp" id="f-pnot">${esc(notes)}</textarea></div>
+    ${id?`<button class="btn btn-danger" style="width:100%;margin-top:8px" onclick="deleteItem('passwords','${id}')">Διαγραφή</button>`:''}
+  `, savePassword);
+}
+function editPassword(id) { openPasswordModal(id); }
+function savePassword() {
+  const svc = document.getElementById('f-psvc').value.trim();
+  const pass = document.getElementById('f-ppas').value;
+  if (!svc || !pass) { alert('Συμπλήρωσε υπηρεσία και κωδικό'); return; }
+  const pws = getUserData('passwords');
+  const obj = {
+    id: editingId||uid(),
+    service: svc,
+    usernameEnc: enc(document.getElementById('f-pusr').value, masterPassword),
+    passEnc: enc(pass, masterPassword),
+    url: document.getElementById('f-purl').value,
+    notesEnc: enc(document.getElementById('f-pnot').value, masterPassword),
+  };
+  if (editingId) { const i=pws.findIndex(p=>p.id===editingId); if(i>=0) pws[i]=obj; }
+  else pws.push(obj);
+  setUserData('passwords',pws);
+  document.getElementById('modal-overlay').classList.remove('open');
+  renderPasswords();
+}
+
+// ============================================================
+// SUBSCRIPTIONS
+// ============================================================
+const SUB_ICONS = {Netflix:'🎬',Spotify:'🎵',Disney:'🎠','Apple TV':'📺',YouTube:'▶️',Amazon:'📦',Dropbox:'☁️',iCloud:'☁️',Hosting:'🖥️',Κινητό:'📱',Ρεύμα:'⚡',Νερό:'💧',Γυμναστήριο:'🏋️',Άλλο:'📦'};
+const SUB_CATS = ['Streaming','Μουσική','Cloud','Κινητό','Hosting','Ασφάλεια','Γυμναστήριο','Άλλο'];
+function renderSubscriptions() {
+  const subs = getUserData('subscriptions');
+  const active = subs.filter(s=>!s.archived).sort((a,b)=>new Date(a.nextPayment)-new Date(b.nextPayment));
+  const archived = subs.filter(s=>s.archived);
+  const monthly = active.reduce((sum,s)=>sum+toMonthly(s),0);
+  document.getElementById('sub-monthly').textContent = fmtMoney(monthly);
+  document.getElementById('sub-yearly').textContent = fmtMoney(monthly*12);
+  const el = document.getElementById('subs-list');
+  if (!active.length) { el.innerHTML = '<div class="empty"><div class="empty-icon">📡</div><div class="empty-text">Δεν υπάρχουν συνδρομές</div></div>'; }
+  else { el.innerHTML = active.map(s=>`
+    <div class="row">
+      <div style="display:flex;align-items:center;gap:12px;flex:1;min-width:0">
+        <div class="sub-icon">${SUB_ICONS[s.name]||'📦'}</div>
+        <div class="row-left">
+          <div class="row-title">${esc(s.name)}</div>
+          <div class="row-sub">${s.cycle==='yearly'?'Ετήσια':'Μηνιαία'} · ${s.nextPayment||'—'}</div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span style="font-size:15px;font-weight:600;color:var(--red)">€${s.cost.toFixed(2)}</span>
+        <button class="btn" style="padding:4px 8px;font-size:11px" onclick="archiveSub('${s.id}')">📁</button>
+        <button class="btn btn-danger" style="padding:4px 8px;font-size:11px" onclick="deleteItem('subscriptions','${s.id}')">✕</button>
+      </div>
+    </div>`).join(''); }
+  const arcEl = document.getElementById('subs-archived-list');
+  document.getElementById('sub-archived-card').style.display = archived.length?'block':'none';
+  arcEl.innerHTML = archived.map(s=>`
+    <div class="row">
+      <div class="row-left"><div class="row-title" style="color:var(--text3)">${esc(s.name)}</div></div>
+      <div style="display:flex;gap:8px">
+        <span style="font-size:14px;color:var(--text3)">€${s.cost.toFixed(2)}</span>
+        <button class="btn" style="padding:4px 8px;font-size:11px" onclick="unarchiveSub('${s.id}')">↩</button>
+        <button class="btn btn-danger" style="padding:4px 8px;font-size:11px" onclick="deleteItem('subscriptions','${s.id}')">✕</button>
+      </div>
+    </div>`).join('');
+}
+function toMonthly(s) { return s.cycle==='yearly' ? s.cost/12 : s.cost; }
+function archiveSub(id) {
+  const subs = getUserData('subscriptions');
+  const i = subs.findIndex(s=>s.id===id);
+  if(i>=0) subs[i].archived=true;
+  setUserData('subscriptions',subs); renderSubscriptions();
+}
+function unarchiveSub(id) {
+  const subs = getUserData('subscriptions');
+  const i = subs.findIndex(s=>s.id===id);
+  if(i>=0) subs[i].archived=false;
+  setUserData('subscriptions',subs); renderSubscriptions();
+}
+function openSubModal() {
+  openModal('Νέα Συνδρομή', `
+    <div class="form-group"><div class="field-label">Όνομα</div>
+      <input class="inp" id="f-sname" placeholder="π.χ. Netflix, Spotify..."/></div>
+    <div class="form-row">
+      <div class="form-group"><div class="field-label">Κόστος (€)</div>
+        <input class="inp" id="f-scost" type="number" min="0" step="0.01" placeholder="0.00"/></div>
+      <div class="form-group"><div class="field-label">Συχνότητα</div>
+        <select class="inp" id="f-scycle">
+          <option value="monthly">Μηνιαία</option>
+          <option value="yearly">Ετήσια</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><div class="field-label">Κατηγορία</div>
+        <select class="inp" id="f-scat">${SUB_CATS.map(c=>`<option>${c}</option>`).join('')}</select></div>
+      <div class="form-group"><div class="field-label">Επόμενη πληρωμή</div>
+        <input class="inp" id="f-snext" type="date"/></div>
+    </div>
+  `, saveSub);
+}
+function saveSub() {
+  const name = document.getElementById('f-sname').value.trim();
+  const cost = parseFloat(document.getElementById('f-scost').value);
+  if (!name || !cost) { alert('Συμπλήρωσε όνομα και κόστος'); return; }
+  const subs = getUserData('subscriptions');
+  subs.push({id:uid(),name,cost,cycle:document.getElementById('f-scycle').value,category:document.getElementById('f-scat').value,nextPayment:document.getElementById('f-snext').value,archived:false});
+  setUserData('subscriptions',subs);
+  document.getElementById('modal-overlay').classList.remove('open');
+  renderSubscriptions();
+}
+
+// ============================================================
+// SHARED HELPERS
+// ============================================================
+function deleteItem(dataKey, id) {
+  if (!confirm('Θέλεις σίγουρα να το διαγράψεις;')) return;
+  let items = getUserData(dataKey).filter(i=>i.id!==id);
+  if (dataKey==='habits') {
+    let logs = getUserData('habit_logs').filter(l=>l.habitId!==id);
+    setUserData('habit_logs',logs);
+  }
+  setUserData(dataKey,items);
+  document.getElementById('modal-overlay').classList.remove('open');
+  renderPage(currentPage);
+}
+function fmtMoney(n) {
+  const abs = Math.abs(n);
+  const s = abs < 1000 ? abs.toFixed(2) : (abs/1000).toFixed(1)+'k';
+  return (n<0?'-':'')+'€'+s;
+}
+function fmtDate(ts) {
+  const d = new Date(ts);
+  const now = new Date();
+  const diff = now - d;
+  if (diff < 86400000) return 'σήμερα';
+  if (diff < 172800000) return 'χθες';
+  return d.toLocaleDateString('el-GR',{day:'numeric',month:'short'});
+}
+function todayStr() { return new Date().toISOString().slice(0,10); }
+function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function closePinModal() { document.getElementById('pin-overlay').classList.remove('open'); pinCallback=null; }
+function confirmPin() {
+  const v = document.getElementById('pin-inp').value;
+  if (pinCallback) pinCallback(v);
+  closePinModal();
+}
+
+// ============================================================
+// BOOT
+// ============================================================
+loadDB();
+// Keep passwords locked on page navigation
+document.addEventListener('keydown', e=>{
+  if (e.key==='Enter') {
+    if (document.getElementById('login-screen').style.display!=='none') {
+      if (document.getElementById('login-fields').style.display!=='none') doLogin();
+      else doRegister();
+    }
+  }
+});
+</script>
+</body>
+</html>
